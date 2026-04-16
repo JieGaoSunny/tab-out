@@ -1013,7 +1013,7 @@ function renderArchiveItem(item) {
  * Fetches browser history for the last N days using chrome.history API.
  * Returns items grouped and deduplicated.
  */
-async function getBrowserHistory(days = 7) {
+async function getBrowserHistory(days = 30) {
   const startTime = Date.now() - (days * 24 * 60 * 60 * 1000);
 
   try {
@@ -1048,7 +1048,46 @@ async function getBrowserHistory(days = 7) {
         if (hostname.startsWith('search.') || hostname.startsWith('www.search.')) {
           return false;
         }
+        // Filter entire search engine domains
+        if (
+          hostname.includes('baidu.com') ||
+          hostname.includes('google.com') && urlLower.includes('/search') ||
+          hostname.includes('bing.com') ||
+          hostname.includes('sogou.com') ||
+          hostname.includes('so.com') ||
+          hostname.includes('yandex.com') ||
+          hostname.includes('duckduckgo.com')
+        ) {
+          // Allow non-search pages on these domains (like Google Docs)
+          if (
+            urlLower.includes('/search') ||
+            urlLower.includes('/s?') ||
+            urlLower.includes('?q=') ||
+            urlLower.includes('?wd=') ||
+            urlLower.includes('?keyword=')
+          ) {
+            return false;
+          }
+        }
       } catch {}
+
+      // Filter by title - search results, unavailable pages, sign-in
+      if (
+        title.includes('search') ||
+        title.includes('搜索') ||
+        title.includes('unavailable') ||
+        title.includes('not found') ||
+        title.includes('404') ||
+        title.includes('error') ||
+        title.includes('sign in') ||
+        title.includes('signin') ||
+        title.includes('log in') ||
+        title.includes('login') ||
+        title.includes('登录') ||
+        title.includes('注册')
+      ) {
+        return false;
+      }
 
       if (
         urlLower.includes('google.com/search') ||
@@ -1056,12 +1095,15 @@ async function getBrowserHistory(days = 7) {
         urlLower.includes('duckduckgo.com/?q') ||
         urlLower.includes('search.yahoo.com') ||
         urlLower.includes('baidu.com/s?') ||
+        urlLower.includes('baidu.com/s/') ||
+        urlLower.includes('baidu.com/?') ||
         urlLower.includes('yandex.com/search') ||
         urlLower.includes('sogou.com/web') ||
+        urlLower.includes('sogou.com/') ||
         urlLower.includes('so.com/s') ||
         urlLower.includes('/search?q=') ||
         urlLower.includes('/search?keyword=') ||
-        (title.includes('search') && (title.includes('google') || title.includes('bing')))
+        urlLower.includes('/search?wd=')
       ) {
         return false;
       }
@@ -1070,8 +1112,10 @@ async function getBrowserHistory(days = 7) {
       if (
         urlLower.includes('/signin') ||
         urlLower.includes('/sign-in') ||
+        urlLower.includes('/sign_in') ||
         urlLower.includes('/login') ||
         urlLower.includes('/log-in') ||
+        urlLower.includes('/log_in') ||
         urlLower.includes('/logout') ||
         urlLower.includes('/log-out') ||
         urlLower.includes('/signout') ||
@@ -1079,11 +1123,17 @@ async function getBrowserHistory(days = 7) {
         urlLower.includes('/auth/') ||
         urlLower.includes('/oauth') ||
         urlLower.includes('/sso/') ||
+        urlLower.includes('/register') ||
+        urlLower.includes('/signup') ||
+        urlLower.includes('/sign-up') ||
         urlLower.includes('accounts.google.com') ||
         urlLower.includes('login.microsoftonline.com') ||
         urlLower.includes('login.live.com') ||
         urlLower.includes('appleid.apple.com') ||
-        urlLower.includes('id.atlassian.com')
+        urlLower.includes('id.atlassian.com') ||
+        urlLower.includes('passport.') ||
+        urlLower.includes('account.') ||
+        urlLower.includes('accounts.')
       ) {
         return false;
       }
